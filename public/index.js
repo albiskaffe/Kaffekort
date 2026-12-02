@@ -1,4 +1,5 @@
 {
+  fetch('/api/config').then((r) => r.json()).then((c) => { document.getElementById('buy').textContent = c.need; document.getElementById('free').textContent = c.need + 1; }).catch(() => {});
   let saved = null;
   try { saved = localStorage.getItem('albis-card'); } catch (e) {}
   if (saved) { document.getElementById('existing').hidden = false; document.getElementById('goCard').href = '/k/' + encodeURIComponent(saved); }

@@ -9,7 +9,7 @@ const QRCode = require('qrcode');
 const { DatabaseSync } = require('node:sqlite');
 
 const PORT = Number(process.env.PORT || 3000);
-const NEED = Number(process.env.STAMPS_NEEDED || 9); // klip før gratis kop
+const NEED = Number(process.env.STAMPS_NEEDED || 6); // klip før gratis kop
 const STAFF_PASSWORD = process.env.STAFF_PASSWORD;
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'data', 'albis.db');
@@ -157,6 +157,7 @@ app.post('/api/staff/login', (req, res) => {
   res.json({ ok: true });
 });
 app.post('/api/staff/logout', (req, res) => { res.clearCookie('albis_staff'); res.json({ ok: true }); });
+app.get('/api/config', (req, res) => res.json({ need: NEED }));
 app.get('/api/staff/me', (req, res) => res.json({ staff: isStaff(req) }));
 app.get('/api/staff/stats', requireStaff, (req, res) => res.json(q.stats.get()));
 

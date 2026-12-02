@@ -1,6 +1,6 @@
 # Albis kaffeklippekort
 
-Et digitalt klippekort: køb 9 kopper, få den 10. gratis.
+Et digitalt klippekort: køb 6 kopper, få den 7. gratis.
 
 ## Sådan bruges det
 
@@ -29,7 +29,7 @@ STAFF_PASSWORD='en-god-adgangskode' SESSION_SECRET='lang-tilfældig-tekst' NODE_
 |---|---|
 | `STAFF_PASSWORD` | Personalets adgangskode (påkrævet, mindst 6 tegn) |
 | `SESSION_SECRET` | Hemmelig nøgle til login-cookies. Sæt den fast, ellers logges personalet ud ved genstart |
-| `STAMPS_NEEDED` | Antal klip før gratis kop (standard 9) |
+| `STAMPS_NEEDED` | Antal klip før gratis kop (standard 6, dvs. hver 7. kop gratis) |
 | `DB_PATH` | Hvor databasen gemmes (standard `data/albis.db`) |
 | `PORT` | Standard 3000 |
 | `NODE_ENV=production` | Slår sikre cookies til. Kræver HTTPS |
