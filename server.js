@@ -16,7 +16,7 @@ const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'data', 'albis.db');
 const SECURE = process.env.NODE_ENV === 'production';
 
 if (!STAFF_PASSWORD || STAFF_PASSWORD.length < 6) {
-  console.error('Sæt STAFF_PASSWORD (mindst 6 tegn) før start.');
+  console.error('FEJL: Variablen STAFF_PASSWORD mangler eller er under 6 tegn. Tilføj den under Variables i Railway. (STAFF_PASSWORD is missing.)');
   process.exit(1);
 }
 
