@@ -1,0 +1,36 @@
+<!doctype html><html lang="da"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b1a12">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/style.css">
+<meta name="robots" content="noindex">
+<title>Albis personale</title></head><body><main class="wide">
+<h1>Albis personale</h1>
+<form class="panel" id="login" hidden style="max-width:420px"><h2>Log ind</h2>
+<label for="pw">Adgangskode</label><input id="pw" type="password" autocomplete="current-password">
+<button class="btn" type="submit">Log ind</button><p class="err" id="lerr"></p></form>
+<div id="app" hidden>
+  <div class="stats" id="stats"></div>
+  <div class="grid2">
+    <div class="panel"><h2>Find kundens kort</h2>
+      <video id="video" playsinline muted hidden></video>
+      <button class="btn" id="scan" type="button">Scan QR-kode</button>
+      <form id="manual" style="margin-top:16px"><label for="code">Eller tast koden</label>
+      <div class="row"><input id="code" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="F.eks. K7M2QX"><button class="btn ghost" style="margin:0;flex:0 0 auto;width:auto;padding:0 20px" type="submit">Find</button></div></form>
+      <p class="err" id="ferr"></p>
+    </div>
+    <div class="panel" id="cardPanel" hidden>
+      <section class="card"><div class="top"><div><div class="brand" id="cname">Albis</div><div class="sub" id="ccode"></div></div><div class="count"><b id="cnt"></b>klip</div></div>
+      <div class="cups" id="cups"></div><p class="msg" id="msg"></p></section>
+      <div id="stampBox"><p style="margin:16px 0 8px;font-weight:600">Hvor mange kopper?</p><div class="amt" id="amt"></div></div>
+      <button class="btn red" id="redeem" type="button" hidden>Indløs gratis kop</button>
+      <p class="err" id="aerr" role="status"></p>
+      <button class="btn ghost" id="done" type="button">Næste kunde</button>
+    </div>
+  </div>
+  <button class="btn ghost" id="logout" type="button" style="max-width:200px;margin-top:24px">Log ud</button>
+</div>
+</main><script src="/vendor/jsQR.js"></script><script src="/cups.js"></script><script src="/staff.js"></script></body></html>
