@@ -98,10 +98,10 @@
   $('done').onclick = () => { current = null; $('cardPanel').hidden = true; $('code').value = ''; $('aerr').textContent = ''; window.scrollTo({ top: 0, behavior: 'smooth' }); };
   $('login').addEventListener('submit', async (e) => {
     e.preventDefault(); $('lerr').textContent = '';
-    try { await api('/api/staff/login', { password: $('pw').value }); $('pw').value = ''; show(true); }
+    try { const r = await api('/api/staff/login', { password: $('pw').value }); $('pw').value = ''; $('adminLink').hidden = r.role !== 'admin'; show(true); }
     catch (err) { $('lerr').textContent = err.message; }
   });
   $('logout').onclick = async () => { await api('/api/staff/logout', {}).catch(() => {}); stopScan(); show(false); };
 
-  api('/api/staff/me').then((r) => show(r.staff)).catch(() => show(false));
+  api('/api/staff/me').then((r) => { $('adminLink').hidden = r.role !== 'admin'; show(r.staff); }).catch(() => show(false));
 }

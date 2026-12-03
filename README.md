@@ -28,6 +28,7 @@ STAFF_PASSWORD='en-god-adgangskode' SESSION_SECRET='lang-tilfældig-tekst' NODE_
 | Variabel | Betydning |
 |---|---|
 | `STAFF_PASSWORD` | Personalets adgangskode (påkrævet, mindst 6 tegn) |
+| `ADMIN_PASSWORD` | Valgfri ejerkode til overblikket på `/admin`. Uden den kan personalekoden også se overblikket |
 | `SESSION_SECRET` | Hemmelig nøgle til login-cookies. Sæt den fast, ellers logges personalet ud ved genstart |
 | `STAMPS_NEEDED` | Antal klip før gratis kop (standard 6, dvs. hver 7. kop gratis) |
 | `WELCOME_STAMPS` | Gratis klip når kunden opretter et kort (standard 1, sæt 0 for at slå fra) |

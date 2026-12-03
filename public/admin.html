@@ -1,0 +1,32 @@
+<!doctype html><html lang="da"><head><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b1a12">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/style.css">
+<meta name="robots" content="noindex">
+<title>Albi’s overblik</title></head><body><main class="wide admin">
+<div class="ahead"><div><h1>Overblik</h1><p class="mute" style="margin:0">Albi’s kaffekort</p></div>
+  <div class="tools" id="tools" hidden>
+    <div class="seg" id="seg" role="group" aria-label="Periode"><button data-d="7">7 dage</button><button data-d="30">30 dage</button><button data-d="90">90 dage</button><button data-d="365">1 år</button></div>
+    <a class="btn ghost small" href="/api/admin/export.csv">Hent kundeliste (Excel)</a>
+    <a class="btn ghost small" href="/personale">Til kassen</a>
+    <button class="btn ghost small" id="logout" type="button">Log ud</button>
+  </div></div>
+<form class="panel" id="login" hidden style="max-width:420px"><h2>Log ind</h2>
+<label for="pw">Adgangskode</label><input id="pw" type="password" autocomplete="current-password">
+<button class="btn" type="submit">Log ind</button><p class="err" id="lerr"></p></form>
+<div id="app" hidden>
+  <div class="kpis" id="kpis"></div>
+  <section class="panel"><div class="phead"><h2 id="chartTitle">Kopper pr. dag</h2><div class="legend"><span><i class="sw cup"></i>Kopper købt</span><span><i class="sw free"></i>Gratis kopper</span></div></div>
+    <div class="chart" id="chart"></div></section>
+  <div class="grid2 wide2">
+    <section class="panel"><div class="phead"><h2>Kunder</h2><input id="q" type="search" placeholder="Søg navn eller kode" autocomplete="off"></div>
+      <div class="scroll"><table class="tbl" id="tbl"><thead><tr>
+        <th data-k="name">Navn</th><th data-k="created_at">Oprettet</th><th data-k="stamps" class="n">Klip nu</th><th data-k="cups" class="n">Kopper</th><th data-k="redeemed" class="n">Gratis</th><th data-k="last_seen">Sidst set</th>
+      </tr></thead><tbody></tbody></table></div><p class="mute small" id="count"></p></section>
+    <section class="panel"><h2>Seneste aktivitet</h2><ul class="hist" id="recent"></ul></section>
+  </div>
+</div>
+</main><script src="/admin.js"></script></body></html>
