@@ -1,4 +1,4 @@
-// Albis kaffeklippekort – lille webapp med kunde- og personaleside.
+// Albi’s kaffekort – lille webapp med kunde- og personaleside.
 // Kør: STAFF_PASSWORD=... SESSION_SECRET=... node server.js
 const express = require('express');
 const cookieParser = require('cookie-parser');
@@ -189,4 +189,4 @@ app.post('/api/staff/cards/:code/redeem', requireStaff, (req, res) => {
   res.json(publicCard(q.byId.get(c.id)));
 });
 
-app.listen(PORT, () => console.log(`Albis klippekort kører på http://localhost:${PORT}`));
+app.listen(PORT, () => console.log(`Albi’s kaffekort kører på http://localhost:${PORT}`));

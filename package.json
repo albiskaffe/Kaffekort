@@ -1,7 +1,7 @@
 {
   "name": "albis-klippekort",
   "version": "1.0.0",
-  "description": "Digitalt kaffeklippekort til Albis",
+  "description": "Digitalt kaffekort til Albi’s",
   "main": "server.js",
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning server.js"

@@ -1,7 +1,7 @@
 {
   const draw = (need, w) => { Cups.render(document.getElementById('preview'), w, need, null); document.getElementById('pc').textContent = w + '/' + need; };
   draw(6, 1);
-  fetch('/api/config').then((r) => r.json()).then((c) => { document.getElementById('buy').textContent = c.need; document.getElementById('free').textContent = c.need + 1; draw(c.need, c.welcome); }).catch(() => {});
+  fetch('/api/config').then((r) => r.json()).then((c) => { document.getElementById('free').textContent = c.need + 1; document.getElementById('welc').hidden = !c.welcome; draw(c.need, c.welcome); }).catch(() => {});
   let saved = null;
   try { saved = localStorage.getItem('albis-card'); } catch (e) {}
   // Kunder med et kort sendes direkte til det. /?ny=1 viser forsiden alligevel.

@@ -1,6 +1,6 @@
-# Albis kaffeklippekort
+# Albi’s kaffekort
 
-Et digitalt klippekort: køb 6 kopper, få den 7. gratis.
+Et digitalt kaffekort: hver 7. kop kaffe er på huset.
 
 ## Sådan bruges det
 

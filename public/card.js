@@ -18,7 +18,7 @@
       $('cnt').textContent = `${Math.min(c.stamps, c.need)}/${c.need}`;
       $('msg').textContent = Cups.message(c);
       $('msg').className = 'msg' + (c.ready ? ' ready' : '');
-      $('who').textContent = c.name ? `${c.name}s kaffeklippekort` : 'Kaffeklippekort';
+      $('who').textContent = c.name ? `${c.name}s kaffekort` : 'Kaffekort';
       $('code').textContent = c.code;
       Cups.history($('hist'), c.events);
       $('earned').textContent = c.redeemed ? `Du har fået ${c.redeemed} gratis ${c.redeemed === 1 ? 'kop' : 'kopper'}. Medlem siden ${Cups.date(c.created_at)}` : `Medlem siden ${Cups.date(c.created_at)}`;

@@ -12,9 +12,9 @@ window.Cups = {
   },
   message(c) {
     const left = c.need - c.stamps;
-    if (c.ready) return 'Din næste kop er gratis! Vis kortet ved kassen.';
-    if (left === 1) return 'Kun 1 kop mere, så er den næste gratis.';
-    return `${left} kopper mere, så er den ${c.need + 1}. gratis.`;
+    if (c.ready) return 'Din næste kop er på huset! Vis kortet ved kassen.';
+    if (left === 1) return 'Kun 1 kop mere, så er næste kop på huset.';
+    return `${left} kopper mere, så er næste kop på huset.`;
   },
   date(s) {
     return new Date(s.replace(' ', 'T') + 'Z').toLocaleDateString('da-DK', { day: 'numeric', month: 'short' });

@@ -25,7 +25,7 @@
   function renderCard(c, prev) {
     current = c;
     $('cardPanel').hidden = false;
-    $('cname').textContent = c.name || 'Albis';
+    $('cname').textContent = c.name || 'Albi’s';
     $('ccode').textContent = 'Kode ' + c.code;
     $('cnt').textContent = `${Math.min(c.stamps, c.need)}/${c.need}`;
     Cups.render($('cups'), c.stamps, c.need, prev);
