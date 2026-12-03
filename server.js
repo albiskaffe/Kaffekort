@@ -27,8 +27,10 @@ if (!STAFF_PASSWORD || STAFF_PASSWORD.length < 6) {
 
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 const db = new DatabaseSync(DB_PATH);
+// Vent på låsen i stedet for at crashe, hvis den gamle version stadig lukker ned under et nyt deploy.
+db.exec('PRAGMA busy_timeout = 15000');
+try { db.exec('PRAGMA journal_mode = WAL'); } catch (e) { console.warn('Kunne ikke slå WAL til:', e.message); }
 db.exec(`
-  PRAGMA journal_mode = WAL;
   CREATE TABLE IF NOT EXISTS cards (
     id TEXT PRIMARY KEY,          -- hemmeligt token i kundens link
     code TEXT UNIQUE NOT NULL,    -- kort kode som personalet kan taste
