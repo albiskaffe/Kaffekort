@@ -38,6 +38,7 @@ input:focus{outline:2px solid var(--crema);outline-offset:1px}
 .ok{color:light-dark(#1f7a3a,#6fd08c)}
 .treat{display:flex;gap:12px;align-items:center;background:var(--acc);color:var(--accink);border-radius:12px;padding:10px 14px;margin-top:10px;font-weight:600;font-size:15px;line-height:1.35}
 .treat svg{width:44px;height:30px;flex:none}
+.treat.thanks{background:rgba(246,236,223,.1);color:var(--milk);font-weight:500}
 .treat small{display:block;font-weight:500;font-size:13px}
 .share .row{margin-top:12px}
 .share .btn{margin:0}

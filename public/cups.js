@@ -20,12 +20,12 @@ window.Cups = {
   date(s) {
     return new Date(s.replace(' ', 'T') + 'Z').toLocaleDateString('da-DK', { day: 'numeric', month: 'short' });
   },
-  history(ul, events) {
+  history(ul, events, refBy) {
     ul.innerHTML = '';
     if (!events.length) { const li = document.createElement('li'); li.textContent = 'Ingen klip endnu'; ul.append(li); return; }
     for (const e of events) {
       const li = document.createElement('li'), a = document.createElement('span'), t = document.createElement('time');
-      a.textContent = ({ redeem: 'Gratis kop indløst', welcome: `Velkomstklip (+${e.amount})`, croissant: 'Croissant optjent: en ven købte sin første kop', croissant_used: 'Croissant indløst' })[e.kind] || `+${e.amount} klip`;
+      a.textContent = ({ redeem: 'Gratis kop indløst', welcome: `Velkomstklip (+${e.amount})`, croissant: 'Croissant optjent: en ven købte sin første kop', croissant_used: 'Croissant indløst', ref_thanks: `${refBy || 'Din ven'} fik en croissant, fordi du købte din første kop` })[e.kind] || `+${e.amount} klip`;
       t.textContent = this.date(e.at);
       li.append(a, t); ul.append(li);
     }

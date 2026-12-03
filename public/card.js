@@ -21,11 +21,16 @@
       $('msg').className = 'msg' + (c.ready ? ' ready' : '');
       $('who').textContent = c.name ? `${c.name}${/[sxz]$/i.test(c.name) ? '’' : 's'} kaffekort` : 'Kaffekort';
       $('code').textContent = c.code;
-      Cups.history($('hist'), c.events);
+      Cups.history($('hist'), c.events, c.refBy);
       $('earned').textContent = c.redeemed ? `Du har fået ${c.redeemed} gratis ${c.redeemed === 1 ? 'kop' : 'kopper'}. Medlem siden ${Cups.date(c.created_at)}` : `Medlem siden ${Cups.date(c.created_at)}`;
     } catch { $('msg').textContent = 'Ingen forbindelse. Prøver igen…'; last = null; }
   }
   function renderExtras(c) {
+    // Vis vennen i 7 dage, at den der inviterede har fået en croissant
+    const th = c.events.find((e) => e.kind === 'ref_thanks');
+    const fresh = th && Date.now() - new Date(th.at.replace(' ', 'T') + 'Z') < 7 * 864e5;
+    $('thanks').hidden = !fresh;
+    if (fresh) { $('thanks').innerHTML = Cups.croissant; const d = document.createElement('div'); d.textContent = `${c.refBy || 'Din ven'} har fået en croissant, fordi du købte din første kop. Tak fordi du kom forbi!`; $('thanks').append(d); }
     const t = $('treat');
     t.hidden = !c.croissants;
     if (c.croissants) {

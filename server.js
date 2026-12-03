@@ -124,6 +124,7 @@ function publicCard(c) {
     croissants: croissants.length, croissantExpires: croissants[0]?.expires_at || null,
     friends: q.friends.get(c.id).n, friendsBought: q.friendsBought.get(c.id).n,
     croissantsEarned: q.croissantsEarned.get(c.id).n, sharing: CROISSANT_CAP > 0,
+    refBy: c.referred_by && c.ref_done ? (q.byId.get(c.referred_by)?.name || null) : null,
   };
 }
 
@@ -140,6 +141,7 @@ function rewardReferral(friend) {
   if (thisMonth >= CROISSANT_CAP) return { by, rewarded: false };
   q.addReward.run(ref.id, friend.id, sqlUtc(new Date(Date.now() + CROISSANT_DAYS * 864e5)));
   q.event.run(ref.id, 'croissant', 1);
+  q.event.run(friend.id, 'ref_thanks', 1); // vennen får at vide, at den der inviterede fik en croissant
   return { by, rewarded: true };
 }
 
