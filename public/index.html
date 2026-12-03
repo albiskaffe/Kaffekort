@@ -8,10 +8,15 @@
 <link rel="stylesheet" href="/style.css">
 <title>Albis klippekort</title></head><body><main>
 <h1>Albis kaffeklippekort</h1>
-<p class="lead">Køb <span id="buy">6</span> kopper, få den <span id="free">7</span>. gratis. Kortet ligger på din telefon, så du aldrig glemmer det.</p>
+<p class="lead">Køb <span id="buy">6</span> kopper, få den <span id="free">7</span>. gratis. Du får det første klip med det samme, når du opretter kortet.</p>
+<section class="card" aria-hidden="true" style="margin:4px 0 0">
+  <div class="top"><div><div class="brand">Albis</div><div class="sub">Dit kaffeklippekort</div></div><div class="count"><b id="pc">1/6</b>klip</div></div>
+  <div class="cups" id="preview"></div>
+  <p class="msg">Velkomstklippet er på huset.</p>
+</section>
 <div class="panel" id="existing" hidden><h2>Du har allerede et kort</h2><a class="btn" id="goCard" href="#">Åbn mit klippekort</a></div>
 <form class="panel" id="f"><h2>Få et nyt klippekort</h2>
 <label for="name">Dit fornavn (valgfrit)</label><input id="name" maxlength="40" autocomplete="given-name">
 <button class="btn" type="submit">Opret mit kort</button><p class="err" id="err"></p></form>
 <p class="mute" style="font-size:14px;margin-top:20px">Vi gemmer kun dit fornavn, hvis du skriver det, og dine klip.</p>
-</main><script src="/index.js"></script></body></html>
+</main><script src="/cups.js"></script><script src="/index.js"></script></body></html>

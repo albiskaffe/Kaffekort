@@ -8,7 +8,7 @@
   async function load() {
     try {
       const r = await fetch('/api/cards/' + encodeURIComponent(id), { cache: 'no-store' });
-      if (r.status === 404) { $('msg').textContent = 'Kortet findes ikke. Opret et nyt på forsiden.'; return; }
+      if (r.status === 404) { try { localStorage.removeItem('albis-card'); } catch (e) {} $('msg').innerHTML = 'Kortet findes ikke. <a href="/" style="color:inherit">Opret et nyt kort</a>.'; return; }
       const c = await r.json();
       const key = c.stamps + '/' + c.redeemed;
       if (key === last) return;

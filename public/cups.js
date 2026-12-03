@@ -24,7 +24,7 @@ window.Cups = {
     if (!events.length) { const li = document.createElement('li'); li.textContent = 'Ingen klip endnu'; ul.append(li); return; }
     for (const e of events) {
       const li = document.createElement('li'), a = document.createElement('span'), t = document.createElement('time');
-      a.textContent = e.kind === 'redeem' ? 'Gratis kop indløst' : `+${e.amount} klip`;
+      a.textContent = e.kind === 'redeem' ? 'Gratis kop indløst' : e.kind === 'welcome' ? `Velkomstklip (+${e.amount})` : `+${e.amount} klip`;
       t.textContent = this.date(e.at);
       li.append(a, t); ul.append(li);
     }

@@ -10,6 +10,7 @@ const { DatabaseSync } = require('node:sqlite');
 
 const PORT = Number(process.env.PORT || 3000);
 const NEED = Number(process.env.STAMPS_NEEDED || 6); // klip før gratis kop
+const WELCOME = Math.max(0, Math.min(NEED - 1, Number(process.env.WELCOME_STAMPS ?? 1))); // gratis klip ved oprettelse
 const STAFF_PASSWORD = process.env.STAFF_PASSWORD;
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'data', 'albis.db');
@@ -35,7 +36,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     card_id TEXT NOT NULL REFERENCES cards(id),
-    kind TEXT NOT NULL,           -- 'stamp' | 'redeem'
+    kind TEXT NOT NULL,           -- 'stamp' | 'redeem' | 'welcome'
     amount INTEGER NOT NULL,
     at TEXT NOT NULL DEFAULT (datetime('now'))
   );
@@ -43,7 +44,7 @@ db.exec(`
 `);
 
 const q = {
-  insert: db.prepare('INSERT INTO cards (id, code, name) VALUES (?, ?, ?)'),
+  insert: db.prepare('INSERT INTO cards (id, code, name, stamps) VALUES (?, ?, ?, ?)'),
   byId: db.prepare('SELECT * FROM cards WHERE id = ?'),
   byCode: db.prepare('SELECT * FROM cards WHERE code = ?'),
   stamp: db.prepare('UPDATE cards SET stamps = stamps + ? WHERE id = ? AND stamps + ? <= ?'),
@@ -124,7 +125,8 @@ app.get('/personale', page('staff.html'));
 app.post('/api/cards', (req, res) => {
   const name = String(req.body?.name || '').trim().slice(0, 40) || null;
   const id = crypto.randomBytes(16).toString('base64url');
-  q.insert.run(id, newCode(), name);
+  q.insert.run(id, newCode(), name, WELCOME);
+  if (WELCOME) q.event.run(id, 'welcome', WELCOME);
   res.json({ id });
 });
 
@@ -157,7 +159,7 @@ app.post('/api/staff/login', (req, res) => {
   res.json({ ok: true });
 });
 app.post('/api/staff/logout', (req, res) => { res.clearCookie('albis_staff'); res.json({ ok: true }); });
-app.get('/api/config', (req, res) => res.json({ need: NEED }));
+app.get('/api/config', (req, res) => res.json({ need: NEED, welcome: WELCOME }));
 app.get('/api/staff/me', (req, res) => res.json({ staff: isStaff(req) }));
 app.get('/api/staff/stats', requireStaff, (req, res) => res.json(q.stats.get()));
 
