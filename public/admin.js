@@ -33,6 +33,7 @@
       ['Gratis kopper givet', p.free, `${num(t.free)} i alt`],
       ['Nye kunder', p.newCards, `${num(t.cards)} kort i alt`],
       ['Aktive kunder', p.activeCustomers, 'har fået klip eller gratis kop'],
+      ['Croissanter for at dele', p.croissants || 0, `${num(t.croissants)} i alt, ${num(t.croissantsUsed)} indløst · ${num(t.referred)} kunder henvist`],
     ];
     $('kpis').innerHTML = '';
     for (const [l, v, s] of kpis) {
@@ -44,7 +45,7 @@
     const ul = $('recent'); ul.innerHTML = '';
     if (!data.recent.length) ul.append(el('li', null, 'Ingen aktivitet endnu'));
     for (const e of data.recent) {
-      const li = el('li'), what = e.kind === 'redeem' ? 'fik en gratis kop' : e.kind === 'welcome' ? 'oprettede et kort' : `+${e.amount} ${e.amount === 1 ? 'kop' : 'kopper'}`;
+      const li = el('li'), what = ({ redeem: 'fik en gratis kop', welcome: 'oprettede et kort', croissant: 'fik en croissant for at dele', croissant_used: 'indløste en croissant' })[e.kind] || `+${e.amount} ${e.amount === 1 ? 'kop' : 'kopper'}`;
       const left = el('span'); left.append(el('b', null, e.name || e.code), ' ' + what);
       li.append(left, el('time', null, date(e.at, true))); ul.append(li);
     }
@@ -88,7 +89,8 @@
     for (const c of rows.slice(0, 500)) {
       const tr = el('tr', c.stamps >= data.need ? 'ready' : '');
       const n = el('td'); n.append(c.name || 'Uden navn', el('span', 'code', c.code));
-      tr.append(n, el('td', null, date(c.created_at)), el('td', 'n', `${c.stamps}/${data.need}`), el('td', 'n', num(c.cups)), el('td', 'n', num(c.redeemed)), el('td', null, c.last_seen ? date(c.last_seen, true) : 'Ikke endnu'));
+      if (c.via) n.append(el('span', 'code', 'via ' + c.via));
+      tr.append(n, el('td', null, date(c.created_at)), el('td', 'n', `${c.stamps}/${data.need}`), el('td', 'n', num(c.cups)), el('td', 'n', num(c.redeemed)), el('td', 'n', c.friends ? `${c.friends} / ${c.croissants}` : '–'), el('td', null, c.last_seen ? date(c.last_seen, true) : 'Ikke endnu'));
       tb.append(tr);
     }
     $('count').textContent = rows.length === data.cards.length ? `${num(rows.length)} kunder` : `${num(rows.length)} af ${num(data.cards.length)} kunder`;

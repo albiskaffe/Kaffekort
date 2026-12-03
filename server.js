@@ -14,6 +14,8 @@ const WELCOME = Math.max(0, Math.min(NEED - 1, Number(process.env.WELCOME_STAMPS
 const STAFF_PASSWORD = process.env.STAFF_PASSWORD;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || ''; // valgfri: kun ejeren ser overblikket
 const TZ = 'Europe/Copenhagen';
+const CROISSANT_CAP = Math.max(0, Number(process.env.CROISSANT_CAP ?? 2)); // maks croissanter pr. kunde pr. måned for at dele
+const CROISSANT_DAYS = Math.max(1, Number(process.env.CROISSANT_DAYS || 30)); // dage før en croissant udløber
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'data', 'albis.db');
 const SECURE = process.env.NODE_ENV === 'production';
@@ -43,16 +45,38 @@ db.exec(`
     at TEXT NOT NULL DEFAULT (datetime('now'))
   );
   CREATE INDEX IF NOT EXISTS events_card ON events(card_id, at DESC);
+  CREATE TABLE IF NOT EXISTS rewards (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    card_id TEXT NOT NULL REFERENCES cards(id),   -- den der delte
+    friend_id TEXT NOT NULL REFERENCES cards(id), -- vennen der købte sin første kop
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    expires_at TEXT NOT NULL,
+    redeemed_at TEXT
+  );
+  CREATE INDEX IF NOT EXISTS rewards_card ON rewards(card_id, created_at);
 `);
+// Nye kolonner til del-funktionen (tilføjes til eksisterende databaser)
+const cols = db.prepare('PRAGMA table_info(cards)').all().map((c) => c.name);
+if (!cols.includes('referred_by')) db.exec('ALTER TABLE cards ADD COLUMN referred_by TEXT');
+if (!cols.includes('ref_done')) db.exec('ALTER TABLE cards ADD COLUMN ref_done INTEGER NOT NULL DEFAULT 0');
 
 const q = {
-  insert: db.prepare('INSERT INTO cards (id, code, name, stamps) VALUES (?, ?, ?, ?)'),
+  insert: db.prepare('INSERT INTO cards (id, code, name, stamps, referred_by) VALUES (?, ?, ?, ?, ?)'),
   byId: db.prepare('SELECT * FROM cards WHERE id = ?'),
   byCode: db.prepare('SELECT * FROM cards WHERE code = ?'),
   stamp: db.prepare('UPDATE cards SET stamps = stamps + ? WHERE id = ? AND stamps + ? <= ?'),
   redeem: db.prepare('UPDATE cards SET stamps = 0, redeemed = redeemed + 1 WHERE id = ? AND stamps >= ?'),
   event: db.prepare('INSERT INTO events (card_id, kind, amount) VALUES (?, ?, ?)'),
   events: db.prepare('SELECT kind, amount, at FROM events WHERE card_id = ? ORDER BY id DESC LIMIT 8'),
+  hasStamp: db.prepare("SELECT 1 FROM events WHERE card_id = ? AND kind = 'stamp' LIMIT 1"),
+  refDone: db.prepare('UPDATE cards SET ref_done = 1 WHERE id = ? AND ref_done = 0'),
+  rewardsSince: db.prepare('SELECT created_at FROM rewards WHERE card_id = ? AND created_at >= ?'),
+  addReward: db.prepare('INSERT INTO rewards (card_id, friend_id, expires_at) VALUES (?, ?, ?)'),
+  activeRewards: db.prepare("SELECT id, expires_at FROM rewards WHERE card_id = ? AND redeemed_at IS NULL AND expires_at > datetime('now') ORDER BY expires_at"),
+  useReward: db.prepare("UPDATE rewards SET redeemed_at = datetime('now') WHERE id = ? AND redeemed_at IS NULL"),
+  friends: db.prepare('SELECT COUNT(*) AS n FROM cards WHERE referred_by = ?'),
+  friendsBought: db.prepare('SELECT COUNT(*) AS n FROM cards WHERE referred_by = ? AND ref_done = 1'),
+  croissantsEarned: db.prepare('SELECT COUNT(*) AS n FROM rewards WHERE card_id = ?'),
   cardCount: db.prepare('SELECT COUNT(*) AS n FROM cards'),
   eventsSince: db.prepare(`SELECT e.kind, e.amount, e.at, c.name, c.code FROM events e JOIN cards c ON c.id = e.card_id
     WHERE e.at >= ? ORDER BY e.id DESC`),
@@ -60,12 +84,18 @@ const q = {
   totals: db.prepare(`SELECT
       (SELECT COUNT(*) FROM cards) AS cards,
       (SELECT COALESCE(SUM(amount),0) FROM events WHERE kind='stamp') AS cups,
-      (SELECT COUNT(*) FROM events WHERE kind='redeem') AS free`),
+      (SELECT COUNT(*) FROM events WHERE kind='redeem') AS free,
+      (SELECT COUNT(*) FROM cards WHERE referred_by IS NOT NULL) AS referred,
+      (SELECT COUNT(*) FROM rewards) AS croissants,
+      (SELECT COUNT(*) FROM rewards WHERE redeemed_at IS NOT NULL) AS croissantsUsed`),
   recent: db.prepare(`SELECT e.kind, e.amount, e.at, c.name, c.code FROM events e JOIN cards c ON c.id = e.card_id
     ORDER BY e.id DESC LIMIT 25`),
   cardList: db.prepare(`SELECT c.code, c.name, c.stamps, c.redeemed, c.created_at,
       COALESCE(SUM(CASE WHEN e.kind='stamp' THEN e.amount END),0) AS cups,
-      MAX(CASE WHEN e.kind IN ('stamp','redeem') THEN e.at END) AS last_seen
+      MAX(CASE WHEN e.kind IN ('stamp','redeem','croissant_used') THEN e.at END) AS last_seen,
+      (SELECT COALESCE(r.name, r.code) FROM cards r WHERE r.id = c.referred_by) AS via,
+      (SELECT COUNT(*) FROM cards f WHERE f.referred_by = c.id) AS friends,
+      (SELECT COUNT(*) FROM rewards w WHERE w.card_id = c.id) AS croissants
     FROM cards c LEFT JOIN events e ON e.card_id = c.id GROUP BY c.id ORDER BY c.created_at DESC`),
 };
 
@@ -86,11 +116,31 @@ function newCode() {
 }
 
 function publicCard(c) {
+  const croissants = q.activeRewards.all(c.id);
   return {
     code: c.code, name: c.name, stamps: c.stamps, redeemed: c.redeemed,
     need: NEED, ready: c.stamps >= NEED, created_at: c.created_at,
     events: q.events.all(c.id),
+    croissants: croissants.length, croissantExpires: croissants[0]?.expires_at || null,
+    friends: q.friends.get(c.id).n, friendsBought: q.friendsBought.get(c.id).n,
+    croissantsEarned: q.croissantsEarned.get(c.id).n, sharing: CROISSANT_CAP > 0,
   };
+}
+
+// Når en henvist ven køber sin første kop, får den der delte en croissant (med loft pr. måned).
+function rewardReferral(friend) {
+  if (!friend.referred_by || friend.ref_done) return null;
+  if (q.refDone.run(friend.id).changes !== 1) return null;
+  const ref = q.byId.get(friend.referred_by);
+  if (!ref) return null;
+  const month = cphDay(new Date()).slice(0, 7);
+  const thisMonth = q.rewardsSince.all(ref.id, sqlUtc(new Date(Date.now() - 32 * 864e5)))
+    .filter((w) => cphDay(fromSql(w.created_at)).slice(0, 7) === month).length;
+  const by = ref.name || ref.code;
+  if (thisMonth >= CROISSANT_CAP) return { by, rewarded: false };
+  q.addReward.run(ref.id, friend.id, sqlUtc(new Date(Date.now() + CROISSANT_DAYS * 864e5)));
+  q.event.run(ref.id, 'croissant', 1);
+  return { by, rewarded: true };
 }
 
 // --- Personale-session: signeret cookie ---
@@ -150,7 +200,12 @@ app.get('/admin', page('admin.html'));
 app.post('/api/cards', (req, res) => {
   const name = String(req.body?.name || '').trim().slice(0, 40) || null;
   const id = crypto.randomBytes(16).toString('base64url');
-  q.insert.run(id, newCode(), name, WELCOME);
+  // Henvisning: koden fra delelinket. Man kan ikke henvise sig selv (samme enhed).
+  const refCode = String(req.body?.ref || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const ref = CROISSANT_CAP > 0 && refCode ? q.byCode.get(refCode) : null;
+  const mine = String(req.body?.mine || '');
+  const referredBy = ref && ref.id !== mine ? ref.id : null;
+  q.insert.run(id, newCode(), name, WELCOME, referredBy);
   if (WELCOME) q.event.run(id, 'welcome', WELCOME);
   res.json({ id });
 });
@@ -159,6 +214,12 @@ app.get('/api/cards/:id', (req, res) => {
   const c = q.byId.get(req.params.id);
   if (!c) return res.status(404).json({ error: 'Kortet findes ikke.' });
   res.json(publicCard(c));
+});
+
+// Navnet på den der inviterer (til forsiden via delelink)
+app.get('/api/ref/:code', (req, res) => {
+  const c = CROISSANT_CAP > 0 && q.byCode.get(String(req.params.code).toUpperCase().replace(/[^A-Z0-9]/g, ''));
+  res.json({ name: c ? c.name : null, valid: !!c });
 });
 
 app.get('/api/cards/:id/qr.svg', async (req, res) => {
@@ -212,13 +273,14 @@ app.get('/api/admin/overview', requireAdmin, (req, res) => {
     if (!d) continue;
     if (e.kind === 'stamp') { d.cups += e.amount; period.cups += e.amount; active.add(e.code); }
     if (e.kind === 'redeem') { d.free++; period.free++; active.add(e.code); }
+    if (e.kind === 'croissant') period.croissants = (period.croissants || 0) + 1;
   }
   for (const c of q.cardsSince.all(since)) {
     const d = daily.get(cphDay(fromSql(c.created_at)));
     if (d) { d.newCards++; period.newCards++; }
   }
   period.activeCustomers = active.size;
-  res.json({ days, need: NEED, totals: q.totals.get(), period, daily: [...daily.values()], recent: q.recent.all(), cards: q.cardList.all() });
+  res.json({ days, need: NEED, cap: CROISSANT_CAP, totals: q.totals.get(), period, daily: [...daily.values()], recent: q.recent.all(), cards: q.cardList.all() });
 });
 
 app.get('/api/admin/export.csv', requireAdmin, (req, res) => {
@@ -228,8 +290,8 @@ app.get('/api/admin/export.csv', requireAdmin, (req, res) => {
     return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   };
   const t = (s) => s ? new Date(s.replace(' ', 'T') + 'Z').toLocaleString('da-DK', { timeZone: TZ }) : '';
-  const rows = [['Navn', 'Kode', 'Oprettet', 'Klip nu', 'Kopper købt i alt', 'Gratis kopper fået', 'Sidst set']];
-  for (const c of q.cardList.all()) rows.push([c.name || '', c.code, t(c.created_at), c.stamps, c.cups, c.redeemed, t(c.last_seen)]);
+  const rows = [['Navn', 'Kode', 'Oprettet', 'Klip nu', 'Kopper købt i alt', 'Gratis kopper fået', 'Henvist af', 'Venner henvist', 'Croissanter optjent', 'Sidst set']];
+  for (const c of q.cardList.all()) rows.push([c.name || '', c.code, t(c.created_at), c.stamps, c.cups, c.redeemed, c.via || '', c.friends, c.croissants, t(c.last_seen)]);
   const csv = '\uFEFF' + rows.map((r) => r.map(cell).join(';')).join('\r\n');
   res.type('text/csv; charset=utf-8').set('Content-Disposition', `attachment; filename="kaffekort-kunder-${cphDay(new Date())}.csv"`).send(csv);
 });
@@ -247,9 +309,18 @@ app.post('/api/staff/cards/:code/stamp', requireStaff, (req, res) => {
   const c = cardByCode(req, res); if (!c) return;
   const n = Math.trunc(Number(req.body?.amount));
   if (!(n >= 1 && n <= NEED)) return res.status(400).json({ error: 'Ugyldigt antal.' });
+  const first = !q.hasStamp.get(c.id);
   const r = q.stamp.run(n, c.id, n, NEED);
   if (r.changes !== 1) return res.status(409).json({ error: `Kortet har kun plads til ${NEED - c.stamps} klip mere.` });
   q.event.run(c.id, 'stamp', n);
+  const referral = first ? rewardReferral(c) : null;
+  res.json({ ...publicCard(q.byId.get(c.id)), referral });
+});
+app.post('/api/staff/cards/:code/croissant', requireStaff, (req, res) => {
+  const c = cardByCode(req, res); if (!c) return;
+  const w = q.activeRewards.all(c.id)[0];
+  if (!w || q.useReward.run(w.id).changes !== 1) return res.status(409).json({ error: 'Kunden har ingen croissant til gode.' });
+  q.event.run(c.id, 'croissant_used', 1);
   res.json(publicCard(q.byId.get(c.id)));
 });
 app.post('/api/staff/cards/:code/redeem', requireStaff, (req, res) => {

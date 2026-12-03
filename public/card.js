@@ -10,20 +10,45 @@
       const r = await fetch('/api/cards/' + encodeURIComponent(id), { cache: 'no-store' });
       if (r.status === 404) { try { localStorage.removeItem('albis-card'); } catch (e) {} $('msg').innerHTML = 'Kortet findes ikke. <a href="/" style="color:inherit">Opret et nyt kort</a>.'; return; }
       const c = await r.json();
-      const key = c.stamps + '/' + c.redeemed;
+      const key = [c.stamps, c.redeemed, c.croissants, c.friends, c.events[0]?.at].join('/');
       if (key === last) return;
       const prev = last === null ? null : Number(last.split('/')[0]);
       last = key;
+      renderExtras(c);
       Cups.render($('cups'), c.stamps, c.need, prev !== null && c.stamps > prev ? prev : null);
       $('cnt').textContent = `${Math.min(c.stamps, c.need)}/${c.need}`;
       $('msg').textContent = Cups.message(c);
       $('msg').className = 'msg' + (c.ready ? ' ready' : '');
-      $('who').textContent = c.name ? `${c.name}s kaffekort` : 'Kaffekort';
+      $('who').textContent = c.name ? `${c.name}${/[sxz]$/i.test(c.name) ? '’' : 's'} kaffekort` : 'Kaffekort';
       $('code').textContent = c.code;
       Cups.history($('hist'), c.events);
       $('earned').textContent = c.redeemed ? `Du har fået ${c.redeemed} gratis ${c.redeemed === 1 ? 'kop' : 'kopper'}. Medlem siden ${Cups.date(c.created_at)}` : `Medlem siden ${Cups.date(c.created_at)}`;
     } catch { $('msg').textContent = 'Ingen forbindelse. Prøver igen…'; last = null; }
   }
+  function renderExtras(c) {
+    const t = $('treat');
+    t.hidden = !c.croissants;
+    if (c.croissants) {
+      t.innerHTML = Cups.croissant;
+      const d = document.createElement('div'), small = document.createElement('small');
+      d.textContent = c.croissants === 1 ? 'Du har en croissant til gode. Vis kortet ved kassen.' : `Du har ${c.croissants} croissanter til gode. Vis kortet ved kassen.`;
+      small.textContent = 'Gælder til ' + new Date(c.croissantExpires.replace(' ', 'T') + 'Z').toLocaleDateString('da-DK', { day: 'numeric', month: 'long' });
+      d.append(small); t.append(d);
+    }
+    $('share').hidden = !c.sharing;
+    shareUrl = location.origin + '/?ven=' + encodeURIComponent(c.code);
+    const parts = [];
+    if (c.friends) parts.push(`${c.friends} ${c.friends === 1 ? 'ven har' : 'venner har'} oprettet et kort via dig`);
+    if (c.croissantsEarned) parts.push(`du har fået ${c.croissantsEarned} ${c.croissantsEarned === 1 ? 'croissant' : 'croissanter'}`);
+    $('shareStats').textContent = parts.length ? parts.join(', ').replace(/^./, (x) => x.toUpperCase()) + '.' : '';
+  }
+  let shareUrl = '';
+  $('shareBtn').onclick = async () => {
+    const text = 'Få et kaffekort hos Albi’s. Hver 7. kop kaffe er på huset.';
+    if (navigator.share) { try { await navigator.share({ title: 'Albi’s kaffekort', text, url: shareUrl }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(shareUrl); $('shareMsg').textContent = 'Linket er kopieret: ' + shareUrl; }
+    catch { $('shareMsg').textContent = 'Kopiér dit link: ' + shareUrl; }
+  };
   load();
   // Opdater mens kortet er åbent, så klippet dukker op med det samme ved kassen
   setInterval(() => { if (!document.hidden) load(); }, 4000);

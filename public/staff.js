@@ -33,6 +33,13 @@
     $('msg').className = 'msg' + (c.ready ? ' ready' : '');
     $('stampBox').hidden = c.ready;
     $('redeem').hidden = !c.ready;
+    $('croissantBox').hidden = !c.croissants;
+    if (c.croissants) {
+      $('ctext').innerHTML = Cups.croissant;
+      const d = document.createElement('div');
+      d.textContent = c.croissants === 1 ? 'Kunden har 1 croissant til gode for at dele.' : `Kunden har ${c.croissants} croissanter til gode for at dele.`;
+      $('ctext').append(d);
+    }
     const room = c.need - c.stamps;
     $('amt').innerHTML = '';
     for (let n = 1; n <= 4; n++) {
@@ -59,7 +66,8 @@
       const c = await api(`/api/staff/cards/${current.code}/${kind}`, kind === 'stamp' ? { amount } : {});
       renderCard(c, kind === 'stamp' ? prev : null);
       $('aerr').className = 'err ok';
-      $('aerr').textContent = kind === 'stamp' ? `${amount} klip givet.` : 'Gratis kop indløst. Kortet starter forfra.';
+      $('aerr').textContent = kind === 'stamp' ? `${amount} klip givet.` : kind === 'croissant' ? 'Croissant givet.' : 'Gratis kop indløst. Kortet starter forfra.';
+      if (c.referral) $('aerr').textContent += c.referral.rewarded ? ` Ny kunde via ${c.referral.by}, som har fået en croissant.` : ` Ny kunde via ${c.referral.by} (har allerede fået månedens croissanter).`;
       stats();
     } catch (e) { $('aerr').textContent = e.message; }
     busy = false;
@@ -95,6 +103,7 @@
   $('scan').onclick = startScan;
   $('manual').addEventListener('submit', (e) => { e.preventDefault(); find($('code').value.trim()); });
   $('redeem').onclick = () => act('redeem');
+  $('giveCroissant').onclick = () => act('croissant');
   $('done').onclick = () => { current = null; $('cardPanel').hidden = true; $('code').value = ''; $('aerr').textContent = ''; window.scrollTo({ top: 0, behavior: 'smooth' }); };
   $('login').addEventListener('submit', async (e) => {
     e.preventDefault(); $('lerr').textContent = '';
