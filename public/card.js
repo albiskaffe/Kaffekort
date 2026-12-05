@@ -22,7 +22,7 @@
       $('who').textContent = c.name ? `${c.name}${/[sxz]$/i.test(c.name) ? '’' : 's'} kaffekort` : 'Kaffekort';
       $('code').textContent = c.code;
       Cups.history($('hist'), c.events, c.refBy);
-      $('earned').textContent = c.redeemed ? `Du har fået ${c.redeemed} gratis ${c.redeemed === 1 ? 'kop' : 'kopper'}. Medlem siden ${Cups.date(c.created_at)}` : `Medlem siden ${Cups.date(c.created_at)}`;
+      $('earned').textContent = c.redeemed ? `Du har fået ${c.redeemed} ${c.redeemed === 1 ? 'gratis varm drik' : 'gratis varme drikke'}. Medlem siden ${Cups.date(c.created_at)}` : `Medlem siden ${Cups.date(c.created_at)}`;
     } catch { $('msg').textContent = 'Ingen forbindelse. Prøver igen…'; last = null; }
   }
   function renderExtras(c) {
@@ -30,7 +30,7 @@
     const th = c.events.find((e) => e.kind === 'ref_thanks');
     const fresh = th && Date.now() - new Date(th.at.replace(' ', 'T') + 'Z') < 7 * 864e5;
     $('thanks').hidden = !fresh;
-    if (fresh) { $('thanks').innerHTML = Cups.croissant; const d = document.createElement('div'); d.textContent = `${c.refBy || 'Din ven'} har fået en croissant, fordi du købte din første kop. Tak fordi du kom forbi!`; $('thanks').append(d); }
+    if (fresh) { $('thanks').innerHTML = Cups.croissant; const d = document.createElement('div'); d.textContent = `${c.refBy || 'Din ven'} har fået en croissant, fordi du købte din første varme drik. Tak fordi du kom forbi!`; $('thanks').append(d); }
     const t = $('treat');
     t.hidden = !c.croissants;
     if (c.croissants) {
@@ -49,7 +49,7 @@
   }
   let shareUrl = '';
   $('shareBtn').onclick = async () => {
-    const text = 'Få et kaffekort hos Albi’s. Hver 7. kop kaffe er på huset.';
+    const text = 'Få et kaffekort hos Albi’s. Hver 7. varme drik er på huset.';
     if (navigator.share) { try { await navigator.share({ title: 'Albi’s kaffekort', text, url: shareUrl }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(shareUrl); $('shareMsg').textContent = 'Linket er kopieret: ' + shareUrl; }
     catch { $('shareMsg').textContent = 'Kopiér dit link: ' + shareUrl; }

@@ -13,9 +13,9 @@ window.Cups = {
   },
   message(c) {
     const left = c.need - c.stamps;
-    if (c.ready) return 'Din næste kop er på huset! Vis kortet ved kassen.';
-    if (left === 1) return 'Kun 1 kop mere, så er næste kop på huset.';
-    return `${left} kopper mere, så er næste kop på huset.`;
+    if (c.ready) return 'Din næste varme drik er på huset! Vis kortet ved kassen.';
+    if (left === 1) return 'Kun 1 klip mere, så er din næste varme drik på huset.';
+    return `${left} klip mere, så er din næste varme drik på huset.`;
   },
   date(s) {
     return new Date(s.replace(' ', 'T') + 'Z').toLocaleDateString('da-DK', { day: 'numeric', month: 'short' });
@@ -25,7 +25,7 @@ window.Cups = {
     if (!events.length) { const li = document.createElement('li'); li.textContent = 'Ingen klip endnu'; ul.append(li); return; }
     for (const e of events) {
       const li = document.createElement('li'), a = document.createElement('span'), t = document.createElement('time');
-      a.textContent = ({ redeem: 'Gratis kop indløst', welcome: `Velkomstklip (+${e.amount})`, croissant: 'Croissant optjent: en ven købte sin første kop', croissant_used: 'Croissant indløst', ref_thanks: `${refBy || 'Din ven'} fik en croissant, fordi du købte din første kop` })[e.kind] || `+${e.amount} klip`;
+      a.textContent = ({ redeem: 'Gratis varm drik indløst', welcome: `Velkomstklip (+${e.amount})`, croissant: 'Croissant optjent: en ven købte sin første varme drik', croissant_used: 'Croissant indløst', ref_thanks: `${refBy || 'Din ven'} fik en croissant, fordi du købte din første varme drik` })[e.kind] || `+${e.amount} klip`;
       t.textContent = this.date(e.at);
       li.append(a, t); ul.append(li);
     }
