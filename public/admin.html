@@ -28,5 +28,13 @@
       </tr></thead><tbody></tbody></table></div><p class="mute small" id="count"></p></section>
     <section class="panel"><h2>Seneste aktivitet</h2><ul class="hist" id="recent"></ul></section>
   </div>
+  <form class="panel infoform" id="infoForm"><div class="phead"><h2>Infoside bag QR-koden på A5-skiltet</h2><a class="mute small" id="infoLink" href="/info" target="_blank" rel="noopener">Se siden</a></div>
+    <p class="mute small" style="margin:0 0 12px">QR-koden peger altid på <b id="infoUrl">/info</b>. Ret teksten her, så ændres siden med det samme. Skiltet skal ikke trykkes om. <span id="infoVisits"></span></p>
+    <label for="iTitle">Overskrift</label><input id="iTitle" maxlength="80">
+    <label for="iBody">Tekst <span class="mute">(tom linje = nyt afsnit)</span></label><textarea id="iBody" rows="9" maxlength="2000"></textarea>
+    <label for="iButton">Tekst på knappen</label><input id="iButton" maxlength="40">
+    <label for="iRedirect">Send i stedet videre til en anden side <span class="mute">(valgfrit, fx et Instagram-opslag)</span></label><input id="iRedirect" type="url" placeholder="https://" maxlength="500">
+    <div class="row2"><button class="btn" type="submit">Gem infosiden</button><button class="btn ghost" type="button" id="iReset">Brug standardteksten</button><span class="err" id="iMsg"></span></div>
+  </form>
 </div>
 </main><script src="/admin.js"></script></body></html>

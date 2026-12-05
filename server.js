@@ -56,6 +56,8 @@ db.exec(`
     redeemed_at TEXT
   );
   CREATE INDEX IF NOT EXISTS rewards_card ON rewards(card_id, created_at);
+  CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS info_visits (day TEXT PRIMARY KEY, n INTEGER NOT NULL);
 `);
 // Nye kolonner til del-funktionen (tilføjes til eksisterende databaser)
 const cols = db.prepare('PRAGMA table_info(cards)').all().map((c) => c.name);
@@ -195,6 +197,32 @@ app.use((req, res, next) => {
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/vendor/jsQR.js', (req, res) => res.sendFile(require.resolve('jsqr/dist/jsQR.js')));
 
+// --- Infoside bag QR-koden på A5-skiltet. Teksten rettes i overblikket, så QR-koden aldrig skal trykkes om. ---
+const INFO_DEFAULT = {
+  title: 'Albi’s kaffekort',
+  body: 'Hver 7. varme drik er på huset. Du får det første klip, når du opretter dit kort.\n\n'
+    + 'Kortet ligger på din telefon. Ingen app og intet login.\n\n'
+    + 'Vis QR-koden på dit kort ved kassen, så får du et klip.\n\n'
+    + 'Inviter en ven, og få en croissant, når din ven køber sin første varme drik.',
+  button: 'Få dit kaffekort',
+  redirect: '',
+};
+const getSetting = db.prepare('SELECT value FROM settings WHERE key = ?');
+const putSetting = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
+const countVisit = db.prepare('INSERT INTO info_visits (day, n) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET n = n + 1');
+const visitsSince = db.prepare('SELECT COALESCE(SUM(n),0) AS n FROM info_visits WHERE day >= ?');
+function readInfo() {
+  try { return { ...INFO_DEFAULT, ...JSON.parse(getSetting.get('info')?.value || '{}') }; } catch (e) { return { ...INFO_DEFAULT }; }
+}
+app.get('/info', (req, res) => {
+  const info = readInfo();
+  try { countVisit.run(cphDay(new Date())); } catch (e) {}
+  res.set('Cache-Control', 'no-store');
+  if (info.redirect) return res.redirect(302, info.redirect);
+  res.sendFile(path.join(__dirname, 'public', 'info.html'));
+});
+app.get('/api/info', (req, res) => { const { title, body, button } = readInfo(); res.set('Cache-Control', 'no-store').json({ title, body, button }); });
+
 const page = (f) => (req, res) => res.sendFile(path.join(__dirname, 'public', f));
 app.get('/k/:id', page('card.html'));
 app.get('/personale', page('staff.html'));
@@ -300,6 +328,23 @@ app.post('/api/admin/cards/:code/delete', requireAdmin, (req, res) => {
     db.exec('COMMIT');
   } catch (e) { db.exec('ROLLBACK'); throw e; }
   finally { db.exec('PRAGMA foreign_keys = ON'); }
+  res.json({ ok: true });
+});
+
+app.get('/api/admin/info', requireAdmin, (req, res) => {
+  const day = (n) => cphDay(new Date(Date.now() - n * 864e5));
+  res.json({ ...readInfo(), defaults: INFO_DEFAULT, visits: { total: visitsSince.get('0000').n, d30: visitsSince.get(day(29)).n, d7: visitsSince.get(day(6)).n } });
+});
+app.post('/api/admin/info', requireAdmin, (req, res) => {
+  const b = req.body || {}, str = (v, n) => String(v ?? '').replace(/\r/g, '').trim().slice(0, n);
+  const info = { title: str(b.title, 80) || INFO_DEFAULT.title, body: str(b.body, 2000), button: str(b.button, 40) || INFO_DEFAULT.button, redirect: str(b.redirect, 500) };
+  if (info.redirect) {
+    let u; try { u = new URL(info.redirect); } catch (e) {}
+    if (!u || u.protocol !== 'https:') return res.status(400).json({ error: 'Adressen skal starte med https://' });
+    if (u.host === req.get('host') && u.pathname.replace(/\/$/, '') === '/info') return res.status(400).json({ error: 'Siden kan ikke sende videre til sig selv.' });
+    info.redirect = u.href;
+  }
+  putSetting.run('info', JSON.stringify(info));
   res.json({ ok: true });
 });
 

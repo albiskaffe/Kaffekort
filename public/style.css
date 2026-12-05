@@ -93,3 +93,9 @@ p.small{font-size:13px;margin:10px 0 0}
 .tbl .del{font:inherit;font-size:12px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--mute);cursor:pointer}
 .tbl .del:hover{color:#b3261e;border-color:#b3261e}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.info p{font-size:17px;line-height:1.5;margin:0 0 14px}
+.info{margin:8px 0 20px}
+.admin textarea{width:100%;box-sizing:border-box;font:500 16px/1.5 Inter,sans-serif;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical}
+.admin textarea:focus{outline:2px solid var(--crema);outline-offset:1px}
+.infoform .row2{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}.infoform .row2 .btn{width:auto;margin:0;padding:12px 22px}
+.infoform label{margin-top:14px}.infoform .phead{margin-bottom:4px}

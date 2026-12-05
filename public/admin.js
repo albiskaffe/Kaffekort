@@ -21,7 +21,7 @@
   }
 
   async function load() {
-    try { data = await api('/api/admin/overview?days=' + days); show('app'); render(); }
+    try { data = await api('/api/admin/overview?days=' + days); show('app'); render(); loadInfo(); }
     catch (e) { show('login', e.status === 403 ? 'Denne kode giver kun adgang til kassen. Log ind med ejerkoden.' : ''); }
   }
 
@@ -108,6 +108,27 @@
     };
     td.append(b); return td;
   }
+
+  // --- Infoside bag A5-QR'en ---
+  let infoDefaults = null, infoLoaded = false;
+  async function loadInfo() {
+    if (infoLoaded) return;
+    try {
+      const d = await api('/api/admin/info'); infoLoaded = true; infoDefaults = d.defaults;
+      fillInfo(d);
+      $('infoUrl').textContent = location.host + '/info';
+      $('infoVisits').textContent = `Scannet/åbnet ${num(d.visits.total)} gange i alt, ${num(d.visits.d30)} de sidste 30 dage.`;
+    } catch (e) {}
+  }
+  function fillInfo(d) { $('iTitle').value = d.title; $('iBody').value = d.body; $('iButton').value = d.button; $('iRedirect').value = d.redirect || ''; }
+  $('infoForm').addEventListener('submit', async (e) => {
+    e.preventDefault(); $('iMsg').className = 'err'; $('iMsg').textContent = '';
+    try {
+      await api('/api/admin/info', { title: $('iTitle').value, body: $('iBody').value, button: $('iButton').value, redirect: $('iRedirect').value });
+      $('iMsg').className = 'err ok'; $('iMsg').textContent = 'Gemt. Siden er opdateret.';
+    } catch (err) { $('iMsg').textContent = err.message; }
+  });
+  $('iReset').onclick = () => { if (infoDefaults) { fillInfo(infoDefaults); $('iMsg').className = 'err'; $('iMsg').textContent = 'Husk at trykke Gem.'; } };
 
   $('tbl').tHead.addEventListener('click', (e) => {
     const k = e.target.closest('th')?.dataset.k; if (!k) return;

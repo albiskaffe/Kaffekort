@@ -14,6 +14,9 @@ Et digitalt kaffekort: hver 7. kop kaffe er på huset.
 2. Scanner kundens QR-kode med kameraet eller taster koden.
 3. Trykker +1 til +4 klip. Når kortet er fuldt, trykker de "Indløs gratis kop", og kortet starter forfra.
 
+**Infosiden (`/info`)**
+QR-koden på A5-skiltet peger på `/info`. Ejeren retter overskrift, tekst og knap under "Infoside bag QR-koden" i overblikket, eller sender siden videre til en anden https-adresse. Skiltet skal derfor ikke trykkes om, når teksten ændres. Overblikket viser også, hvor mange gange siden er åbnet. Bemærk: QR-koden indeholder Railway-adressen, så den adresse skal blive ved med at virke, også hvis I senere får jeres eget domæne.
+
 Kun personalet kan give klip, og serveren tjekker alt. Kunder kan altså ikke give sig selv klip.
 
 ## Kør det
