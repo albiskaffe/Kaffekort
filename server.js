@@ -287,6 +287,22 @@ app.get('/api/admin/overview', requireAdmin, (req, res) => {
   res.json({ days, need: NEED, cap: CROISSANT_CAP, totals: q.totals.get(), period, daily: [...daily.values()], recent: q.recent.all(), cards: q.cardList.all() });
 });
 
+// Slet et kort helt: klip, historik og croissanter. Venner det har inviteret beholder deres kort.
+app.post('/api/admin/cards/:code/delete', requireAdmin, (req, res) => {
+  const c = cardByCode(req, res); if (!c) return;
+  // Den der inviterede kortet beholder sin croissant, så rewards.friend_id må pege på et slettet kort.
+  db.exec('PRAGMA foreign_keys = OFF; BEGIN');
+  try {
+    db.prepare('DELETE FROM events WHERE card_id = ?').run(c.id);
+    db.prepare('DELETE FROM rewards WHERE card_id = ?').run(c.id);
+    db.prepare('UPDATE cards SET referred_by = NULL WHERE referred_by = ?').run(c.id);
+    db.prepare('DELETE FROM cards WHERE id = ?').run(c.id);
+    db.exec('COMMIT');
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+  finally { db.exec('PRAGMA foreign_keys = ON'); }
+  res.json({ ok: true });
+});
+
 app.get('/api/admin/export.csv', requireAdmin, (req, res) => {
   const cell = (v) => {
     let s = v == null ? '' : String(v);

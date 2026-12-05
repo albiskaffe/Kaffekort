@@ -90,3 +90,6 @@ video{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:
 .tbl .code{color:var(--mute);font-size:12px;margin-left:6px}
 .tbl tr.ready td:first-child::after{content:"Gratis klar";margin-left:8px;font-size:11px;font-weight:600;background:var(--acc);color:var(--accink);padding:2px 6px;border-radius:5px}
 p.small{font-size:13px;margin:10px 0 0}
+.tbl .del{font:inherit;font-size:12px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--mute);cursor:pointer}
+.tbl .del:hover{color:#b3261e;border-color:#b3261e}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}

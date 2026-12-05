@@ -90,10 +90,23 @@
       const tr = el('tr', c.stamps >= data.need ? 'ready' : '');
       const n = el('td'); n.append(c.name || 'Uden navn', el('span', 'code', c.code));
       if (c.via) n.append(el('span', 'code', 'via ' + c.via));
-      tr.append(n, el('td', null, date(c.created_at)), el('td', 'n', `${c.stamps}/${data.need}`), el('td', 'n', num(c.cups)), el('td', 'n', num(c.redeemed)), el('td', 'n', c.friends ? `${c.friends} / ${c.croissants}` : '–'), el('td', null, c.last_seen ? date(c.last_seen, true) : 'Ikke endnu'));
+      tr.append(n, el('td', null, date(c.created_at)), el('td', 'n', `${c.stamps}/${data.need}`), el('td', 'n', num(c.cups)), el('td', 'n', num(c.redeemed)), el('td', 'n', c.friends ? `${c.friends} / ${c.croissants}` : '–'), el('td', null, c.last_seen ? date(c.last_seen, true) : 'Ikke endnu'), delCell(c));
       tb.append(tr);
     }
     $('count').textContent = rows.length === data.cards.length ? `${num(rows.length)} kunder` : `${num(rows.length)} af ${num(data.cards.length)} kunder`;
+  }
+
+  function delCell(c) {
+    const td = el('td', 'n'), b = el('button', 'del', 'Slet');
+    b.type = 'button'; b.title = `Slet kortet ${c.code}`;
+    b.onclick = async () => {
+      const who = c.name ? `${c.name} (${c.code})` : `kortet ${c.code}`;
+      if (!confirm(`Slet ${who}?\n\nKlip, historik og croissanter forsvinder, og kunden kan ikke længere bruge kortet. Det kan ikke fortrydes.`)) return;
+      b.disabled = true;
+      try { await api(`/api/admin/cards/${encodeURIComponent(c.code)}/delete`, {}); load(); }
+      catch (e) { b.disabled = false; alert(e.message); }
+    };
+    td.append(b); return td;
   }
 
   $('tbl').tHead.addEventListener('click', (e) => {
